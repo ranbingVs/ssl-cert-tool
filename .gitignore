@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+
+# ACME account & session (do not share)
+account.key
+_session.pkl
+
+# Issued certificates & private keys
+*.pem
+*.pfx
+*.p12
+*.key
+
+# Per-domain output folders (certs live here)
+*/privkey.pem
+*/cert.pem
+*/fullchain.pem
+*/domains.txt
+*-iis.pfx
+
+# Challenge webroot tokens
+webroot/
+*/webroot/
+
+# Local one-off scripts with personal settings
+_issue_*.py
+_session.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

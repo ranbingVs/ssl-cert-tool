@@ -1,0 +1,13 @@
+<!-- 将下面 location 整段复制到服务器 C:\inetpub\wwwroot\web.config 的 <configuration> 内 -->
+<location path=".well-known/acme-challenge">
+  <system.webServer>
+    <handlers>
+      <clear />
+      <add name="ACMEStatic" path="*" verb="GET" modules="StaticFileModule" resourceType="File" requireAccess="Read" />
+    </handlers>
+    <staticContent>
+      <remove fileExtension="." />
+      <mimeMap fileExtension="." mimeType="text/plain" />
+    </staticContent>
+  </system.webServer>
+</location>

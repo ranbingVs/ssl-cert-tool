@@ -1,0 +1,4 @@
+acme>=3.0.0
+cryptography>=42.0.0
+josepy>=1.14.0
+pyopenssl>=24.0.0
