@@ -7,7 +7,7 @@ import threading
 import tkinter as tk
 from datetime import datetime
 from pathlib import Path
-from tkinter import filedialog, messagebox, scrolledtext, ttk
+from tkinter import messagebox, scrolledtext, ttk
 
 import issue_cert as ic
 
@@ -70,13 +70,6 @@ class SslGui(tk.Tk):
         ttk.Entry(row2, textvariable=self.pfx_pass_var, width=14, show="*").pack(side=tk.LEFT, padx=6)
         ttk.Button(row2, text="生成 PFX（IIS 兼容）", command=self._on_pfx).pack(side=tk.LEFT, padx=2)
         ttk.Button(row2, text="打开证书目录", command=self._open_app_dir).pack(side=tk.LEFT, padx=12)
-
-        row3 = ttk.Frame(frm)
-        row3.pack(fill=tk.X, **pad)
-        ttk.Label(row3, text="OpenSSL:").pack(side=tk.LEFT)
-        self.openssl_var = tk.StringVar(value=str(ic.DEFAULT_OPENSSL))
-        ttk.Entry(row3, textvariable=self.openssl_var, width=50).pack(side=tk.LEFT, padx=6)
-        ttk.Button(row3, text="浏览…", command=self._browse_openssl).pack(side=tk.LEFT)
 
         ttk.Label(frm, text="日志", font=("", 10, "bold")).pack(anchor=tk.W, **pad)
         self.log_box = scrolledtext.ScrolledText(frm, height=18, state=tk.DISABLED, wrap=tk.WORD)
@@ -226,9 +219,8 @@ class SslGui(tk.Tk):
             primary = domains[0]
             pfx_path = work_dir / f"{primary}-iis.pfx"
             password = self.pfx_pass_var.get()
-            openssl = Path(self.openssl_var.get().strip())
             self._log("--- 导出 PFX ---")
-            ic.export_iis_pfx(work_dir, pfx_path, password, openssl, self._log)
+            ic.export_iis_pfx(work_dir, pfx_path, password, self._log)
             done_msg = (
                 f"已生成:\n{pfx_path}\n\n密码: {password}\n\n"
                 "在服务器用 PowerShell 导入:\n"
@@ -248,15 +240,6 @@ class SslGui(tk.Tk):
         path = self._current_work_dir()
         path.mkdir(parents=True, exist_ok=True)
         os.startfile(path)
-
-    def _browse_openssl(self) -> None:
-        path = filedialog.askopenfilename(
-            title="选择 openssl.exe",
-            filetypes=[("openssl", "openssl.exe"), ("所有文件", "*.*")],
-        )
-        if path:
-            self.openssl_var.set(path)
-
 
 def run_gui() -> None:
     app = SslGui()

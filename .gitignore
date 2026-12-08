@@ -7,6 +7,13 @@ venv/
 .env
 .env.*
 
+# Build / packaging
+build/
+dist/
+*.spec
+ssl-cert-tool.zip
+*.exe
+
 # ACME account & session (do not share)
 account.key
 _session.pkl

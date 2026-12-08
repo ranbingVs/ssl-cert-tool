@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import ssl
-import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -19,13 +18,23 @@ _SSL_NO_VERIFY = ssl._create_unverified_context()
 from acme import challenges, client, crypto_util, errors, messages
 from acme.client import ClientNetwork
 import josepy as jose
-from cryptography.hazmat.primitives import serialization
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.serialization import pkcs12
+from cryptography.hazmat.primitives.serialization.pkcs12 import PBES
 
 ACME_DIRECTORY = "https://acme-v02.api.letsencrypt.org/directory"
 USER_AGENT = "ssl-issue-cert/1.0"
-APP_DIR = Path(__file__).resolve().parent
-DEFAULT_OPENSSL = Path(r"C:\Program Files\OpenSSL-Win64\bin\openssl.exe")
+
+
+def _resolve_app_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent
+
+
+APP_DIR = _resolve_app_dir()
 LogFn = Callable[[str], None]
 
 
@@ -363,40 +372,37 @@ def export_iis_pfx(
     work_dir: Path,
     pfx_path: Path,
     password: str,
-    openssl_exe: Path = DEFAULT_OPENSSL,
     log: LogFn | None = None,
 ) -> None:
+    """导出 IIS 兼容 PFX（PBE-SHA1-3DES + SHA1 MAC），不依赖系统 OpenSSL。"""
     out: LogFn = log or print
     privkey = work_dir / "privkey.pem"
     fullchain = work_dir / "fullchain.pem"
     if not privkey.is_file() or not fullchain.is_file():
         raise FileNotFoundError(f"请先签发证书（需要 {work_dir} 下的 privkey.pem 和 fullchain.pem）")
-    if not openssl_exe.is_file():
-        raise FileNotFoundError(f"未找到 OpenSSL: {openssl_exe}")
+    if not password:
+        raise ValueError("请填写 PFX 密码")
 
-    cmd = [
-        str(openssl_exe),
-        "pkcs12",
-        "-export",
-        "-out",
-        str(pfx_path),
-        "-inkey",
-        str(privkey),
-        "-in",
-        str(fullchain),
-        "-keypbe",
-        "PBE-SHA1-3DES",
-        "-certpbe",
-        "PBE-SHA1-3DES",
-        "-macalg",
-        "sha1",
-        "-passout",
-        f"pass:{password}",
-    ]
-    out(f"执行: {' '.join(cmd[:3])} ... {pfx_path.name}")
-    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or "OpenSSL 导出失败")
+    key = serialization.load_pem_private_key(privkey.read_bytes(), password=None)
+    certs = x509.load_pem_x509_certificates(fullchain.read_bytes())
+    if not certs:
+        raise RuntimeError("fullchain.pem 中没有证书")
+
+    encryption = (
+        serialization.PrivateFormat.PKCS12.encryption_builder()
+        .kdf_rounds(2048)
+        .key_cert_algorithm(PBES.PBESv1SHA1And3KeyTripleDESCBC)
+        .hmac_hash(hashes.SHA1())
+        .build(password.encode("utf-8"))
+    )
+    pfx_bytes = pkcs12.serialize_key_and_certificates(
+        name=work_dir.name.encode("utf-8"),
+        key=key,
+        cert=certs[0],
+        cas=certs[1:] or None,
+        encryption_algorithm=encryption,
+    )
+    pfx_path.write_bytes(pfx_bytes)
     out(f"已生成: {pfx_path}")
 
 

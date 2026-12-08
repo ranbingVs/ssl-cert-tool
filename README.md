@@ -2,21 +2,16 @@
 
 在 Windows 上签发 Let's Encrypt 证书，并导出 IIS 可用的 PFX。提供图形界面与命令行。
 
-## 环境要求
+## 给朋友用（免安装）
 
-- Python 3.10+
-- Windows（导出 PFX 时建议安装 [OpenSSL for Windows](https://slproweb.com/products/Win32OpenSSL.html)）
-- 域名已解析到你的服务器，且能从外网访问 HTTP 80 端口（HTTP-01 验证）
+下载最新 Release 里的 `SSL证书工具.exe`，双击即可，无需安装 Python / OpenSSL。
 
-## 安装
+证书会生成在 exe 同目录下的域名文件夹里。
+
+## 开发者运行
 
 ```bash
 pip install -r requirements.txt
-```
-
-## 图形界面
-
-```bash
 python gui.py
 ```
 
@@ -30,11 +25,8 @@ python gui.py
 
 每个域名的证书写在对应子文件夹：`privkey.pem` / `cert.pem` / `fullchain.pem`。
 
-## IIS 提示
-
-仓库里的 `web.config.acme-snippet.xml` 可帮助 IIS 正确提供 `.well-known/acme-challenge` 静态文件（无扩展名）。
-
 ## 注意
 
-- 不要把 `*.pem`、`*.pfx`、`account.key` 提交或发给别人  
-- 本仓库只包含工具代码，不含任何已签发证书或私钥  
+- 域名需已解析到服务器，且外网能访问 HTTP 80（HTTP-01）  
+- 不要把 `*.pem`、`*.pfx`、`account.key` 发给别人  
+- 本仓库不含任何已签发证书或私钥  
